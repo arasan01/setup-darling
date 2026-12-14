@@ -1,10 +1,28 @@
 name: Setup Darling on Ubuntu
 description: Install the official Darling x86-64 nightly and verify its Darwin shell on an Ubuntu 24.04 runner.
+inputs:
+  cache:
+    description: Cache verified upstream archives with GitHub Actions.
+    default: 'true'
 runs:
   using: composite
   steps:
+    - id: installer
+      if: inputs.cache == 'true'
+      shell: bash
+      run: |
+        digest=$(sha256sum "$GITHUB_ACTION_PATH/install.sh")
+        echo "digest=${digest%% *}" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: inputs.cache == 'true'
+      id: archives
+      with:
+        path: ${{ runner.temp }}/setup-darling-archives
+        key: setup-darling-${{ runner.os }}-${{ runner.arch }}-${{ steps.installer.outputs.digest }}
     - name: Install prebuilt Darling
       shell: bash
+      env:
+        ARCHIVES_RESTORED: ${{ steps.archives.outputs.cache-hit == 'true' }}
       run: bash "$GITHUB_ACTION_PATH/install.sh"
     - name: Verify Darwin shell
       shell: bash
