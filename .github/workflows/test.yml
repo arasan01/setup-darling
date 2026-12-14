@@ -14,9 +14,14 @@ jobs:
       - name: Read a file from the checkout through Darwin
         run: timeout 30 darling shell cat action.yml | cmp - action.yml
       - name: Probe macOS Bun 1.3.14
-        working-directory: ${{ runner.temp }}
+        shell: bash
         run: |
-          curl -fsSL https://registry.npmjs.org/@oven/bun-darwin-x64-baseline/-/bun-darwin-x64-baseline-1.3.14.tgz -o bun.tgz
-          test "$(openssl dgst -sha512 -binary bun.tgz | openssl base64 -A)" = 'OSfsTZstc898HHElhU4NccaBGOSSDn5VfahiVTnidZ9B/+wb7WTyfZJaBeJcfjwJ9H2W9uTh2TGtl3UfcXgV9g=='
-          tar -xzf bun.tgz
-          timeout -k 5 60 darling shell "/Volumes/SystemRoot$RUNNER_TEMP/package/bin/bun" --version | grep -Fx 1.3.14
+          curl -fsSL https://registry.npmjs.org/@oven/bun-darwin-x64-baseline/-/bun-darwin-x64-baseline-1.3.14.tgz -o "$RUNNER_TEMP/bun.tgz"
+          test "$(openssl dgst -sha512 -binary "$RUNNER_TEMP/bun.tgz" | openssl base64 -A)" = 'OSfsTZstc898HHElhU4NccaBGOSSDn5VfahiVTnidZ9B/+wb7WTyfZJaBeJcfjwJ9H2W9uTh2TGtl3UfcXgV9g=='
+          tar -xzf "$RUNNER_TEMP/bun.tgz" -C "$RUNNER_TEMP"
+          cat > "$RUNNER_TEMP/probe.js" <<'JS'
+          if (!await Bun.file("action.yml").exists()) process.exit(1);
+          console.log(process.platform, process.arch, Bun.version);
+          JS
+          guest="/Volumes/SystemRoot$RUNNER_TEMP"
+          timeout -k 5 60 darling shell "$guest/package/bin/bun" "$guest/probe.js" | grep -Fx 'darwin x64 1.3.14'
