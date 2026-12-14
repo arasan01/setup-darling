@@ -1,0 +1,13 @@
+name: Setup Darling on Ubuntu
+description: Install the official Darling x86-64 nightly and verify its Darwin shell on an Ubuntu 24.04 runner.
+runs:
+  using: composite
+  steps:
+    - name: Install prebuilt Darling
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/install.sh"
+    - name: Verify Darwin shell
+      shell: bash
+      run: |
+        set -o pipefail
+        timeout -k 5s 90s darling shell uname -s | tr -d '\r' | grep -Fx Darwin
